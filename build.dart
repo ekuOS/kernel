@@ -519,7 +519,7 @@ Future<void> applyPatch(File patch, String source, Runner runner) async {
 }
 
 const microvisorRepository = 'https://github.com/ekuOS/microvisor-lsm.git';
-const microvisorRevision = 'f291588fe3ca8918d7a92fdb3715e3aa8ecf4a6c';
+const microvisorRevision = 'fd30ff6da968bca920319f6df8d26ac6816fbfd8';
 
 Future<void> mergeMicrovisor(String source, Runner runner) async {
   final scratch = await Directory.systemTemp.createTemp('ekuos-microvisor-');

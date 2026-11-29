@@ -25,7 +25,8 @@ available. Include `microvisor` in any custom `lsm=` list used for normal boots.
 
 ## Build locally
 
-Requires Dart 3+, Git, GNU make and patch, Clang/LLVM and LLD 22+, flex, bison,
+Requires Dart 3+, Git, GNU make and patch, Clang/LLVM and LLD 22+, Rust 1.85+
+with its standard library sources (`rust-src`), bindgen 0.71.1+, flex, bison,
 bc, and OpenSSL and libelf development headers.
 
 ```console
