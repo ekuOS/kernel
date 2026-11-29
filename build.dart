@@ -519,7 +519,7 @@ Future<void> applyPatch(File patch, String source, Runner runner) async {
 }
 
 const microvisorRepository = 'https://github.com/ekuOS/microvisor-lsm.git';
-const microvisorRevision = '38f42c433431a384453c4a2a4742f2000fc91cfa';
+const microvisorRevision = 'f291588fe3ca8918d7a92fdb3715e3aa8ecf4a6c';
 
 Future<void> mergeMicrovisor(String source, Runner runner) async {
   final scratch = await Directory.systemTemp.createTemp('ekuos-microvisor-');
@@ -544,7 +544,13 @@ Future<void> mergeMicrovisor(String source, Runner runner) async {
       Platform.script.resolve('patches/microvisor/wiring.patch'),
     );
     final overlay = StringBuffer(await wiring.readAsString());
-    for (final name in ['Kconfig', 'Makefile', 'hooks.c', 'policy.rs']) {
+    for (final name in [
+      'Kconfig',
+      'Makefile',
+      'hooks.c',
+      'policy.c',
+      'policy.h',
+    ]) {
       final path = 'security/microvisor/$name';
       final lines = await File('$checkout/linux/$path').readAsLines();
       overlay.writeln('--- /dev/null');
