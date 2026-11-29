@@ -117,9 +117,7 @@ jobs:
       - name: Prepare Gentoo container
         run: docker build --pull --build-arg GENTOO_STAGE3=${{ matrix.stage3 }} -f packaging/gentoo/Containerfile -t ekuos-kernel-binhost packaging/gentoo
 
-      - name: Prepare distfiles and the overlay
-        run: dart run packaging/gentoo/ci.dart prepare
-
+      # Extract as the runner user first: the prepare container writes as root.
       - uses: actions/download-artifact@v8
         with:
           name: kernel-gpkg-${{ matrix.profile }}-se
@@ -129,6 +127,9 @@ jobs:
         with:
           name: kernel-gpkg-${{ matrix.profile }}-aa
           path: ${{ runner.temp }}/binhost/${{ env.BINHOST_PATH }}/sys-kernel/linux-eku-aa
+
+      - name: Prepare distfiles and the overlay
+        run: dart run packaging/gentoo/ci.dart prepare
 
       - name: Sign GPKGs and regenerate their Portage index
         env:
