@@ -184,6 +184,9 @@ Future<void> verifyInstalled(String version, String flavor) async {
     'TCG_TPM',
     'TCG_TIS',
     'TCG_CRB',
+    'NFT_COMPAT',
+    'NETFILTER_XT_MATCH_ADDRTYPE',
+    'FS_VERITY',
   ]) {
     check(
       config.contains('CONFIG_$option=y'),
