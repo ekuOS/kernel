@@ -121,6 +121,12 @@ Future<void> main(List<String> args) async {
             lsm.contains('microvisor'),
         'Microvisor is not enabled by default for $flavor',
       );
+      check(
+        actual['CONFIG_TCG_TPM'] == 'y' &&
+            actual['CONFIG_TCG_TIS'] == 'y' &&
+            actual['CONFIG_TCG_CRB'] == 'y',
+        'TPM support is missing for $flavor',
+      );
     }
     final files = metadata['files'] as List<dynamic>;
     for (final entry in files.cast<Map<String, dynamic>>()) {

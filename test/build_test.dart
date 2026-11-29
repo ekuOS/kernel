@@ -360,7 +360,7 @@ fail:
             File('$destination/$package/.config'),
           );
           check(
-            values['CONFIG_LOCALVERSION'] == '"-r6-eku-$flavor"',
+            values['CONFIG_LOCALVERSION'] == '"-r7-eku-$flavor"',
             'Release names collide',
           );
           check(

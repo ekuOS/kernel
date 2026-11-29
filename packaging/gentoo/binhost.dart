@@ -175,6 +175,9 @@ Future<void> verifyInstalled(String version, String flavor) async {
     'FRAMEBUFFER_CONSOLE',
     'BLK_DEV_INITRD',
     'IA32_EMULATION',
+    'TCG_TPM',
+    'TCG_TIS',
+    'TCG_CRB',
   ]) {
     check(
       config.contains('CONFIG_$option=y'),
