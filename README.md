@@ -17,9 +17,11 @@ the appropriate userspace security policy separately.
 
 Both also activate the [Microvisor LSM](https://github.com/ekuOS/microvisor-lsm).
 Microvisor protects browser files marked with `security.microvisor` labels.
-To add or change labels, boot with `microvisor` omitted from the `lsm=` list
-and follow the upstream setup instructions. Include `microvisor` in any custom
-`lsm=` list used for normal boots.
+Processes started by the browser inherit its profile, including helpers and
+their descendants. Stop the browser, then add or change labels as root; this
+works while Microvisor is active. Other users cannot change labels. For bulk
+relabeling, booting with `microvisor` omitted from the `lsm=` list remains
+available. Include `microvisor` in any custom `lsm=` list used for normal boots.
 
 ## Build locally
 
