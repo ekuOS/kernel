@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: gentoo-kernel-binhost
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-binpkg:

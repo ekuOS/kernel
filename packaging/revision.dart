@@ -1,6 +1,6 @@
 // Native packages start at -1; Gentoo omits the initial -r0.
-const packageRevision = 6;
-const gentooRevision = 'r5';
+const packageRevision = 7;
+const gentooRevision = 'r6';
 
 String kernelRelease(String version, String flavor) =>
     '$version-$gentooRevision-eku-$flavor';
