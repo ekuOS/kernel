@@ -165,10 +165,10 @@ jobs:
           pattern: kernel-payload-*
           path: ${{ runner.temp }}/native-input
           merge-multiple: true
+      - name: Update apt indexes
+        run: sudo apt-get update -o Acquire::Retries=5
       - name: Install package tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y apt-utils rpm createrepo-c libarchive-tools makepkg pacman-package-manager zstd
+        run: sudo apt-get install -y -o Acquire::Retries=5 -o DPkg::Lock::Timeout=120 apt-utils rpm createrepo-c libarchive-tools makepkg pacman-package-manager zstd
       - name: Build native packages
         run: |
           dart format --output=none --set-exit-if-changed packaging/native/
