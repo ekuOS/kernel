@@ -17,6 +17,12 @@ final profile = switch (binhost) {
   _ => throw BuildFailure('Unsupported kernel binhost path: $binhost'),
 };
 const flavors = ['se', 'aa'];
+const makeJobs = 8;
+final selectedFlavors =
+    (Platform.environment['KERNEL_FLAVORS'] ?? flavors.join(','))
+        .split(',')
+        .where((flavor) => flavor.isNotEmpty)
+        .toList();
 final runner = Runner(Log(noColor: true));
 
 Future<String> capture(
@@ -237,7 +243,7 @@ Future<void> build(String version) async {
   );
   final pvr = '$version-$gentooRevision';
   final atoms = [
-    for (final flavor in flavors) '=sys-kernel/linux-eku-$flavor-$pvr',
+    for (final flavor in selectedFlavors) '=sys-kernel/linux-eku-$flavor-$pvr',
   ];
   await prepareSources(version);
   await write(
@@ -253,7 +259,7 @@ Future<void> build(String version) async {
     'dev-lang/rust-bin rust-src\ndev-lang/rust rust-src',
   );
   final env = {
-    'MAKEOPTS': '-j${Platform.numberOfProcessors}',
+    'MAKEOPTS': '-j$makeJobs',
     // Keep the verified artifact bundle until after the binary installs.
     'FEATURES': 'keepwork -getbinpkg -binpkg-signing -binpkg-request-signature',
     'BINPKG_FORMAT': 'gpkg',
@@ -271,7 +277,7 @@ Future<void> build(String version) async {
   ).firstMatch(await File('/etc/profile.env').readAsString())?.group(1);
   check(rootPath != null, 'Cannot read Gentoo toolchain PATH');
   env['PATH'] = rootPath!;
-  for (final flavor in flavors) {
+  for (final flavor in selectedFlavors) {
     final atom = '=sys-kernel/linux-eku-$flavor-$pvr';
     await emerge(['--buildpkgonly', atom], env);
     // Preserve an independent copy across Portage build-directory cleanup.
@@ -293,7 +299,7 @@ Future<void> build(String version) async {
     ]);
     await emerge(['--usepkgonly', '--binpkg-respect-use=y', atom], env);
   }
-  for (final flavor in flavors) {
+  for (final flavor in selectedFlavors) {
     await verifyInstalled(version, flavor);
     if (await Directory('/native-output').exists()) {
       await exportNativePayload(version, flavor);
@@ -497,12 +503,18 @@ Future<void> main(List<String> args) async {
     // Reject unknown paths in the offline signing container as well.
     check(profile.isNotEmpty, 'Expected a supported Gentoo profile');
     switch (args.singleOrNull) {
+      case 'prepare':
+        await prepareSources(await release());
       case 'build':
+        check(selectedFlavors.isNotEmpty, 'No kernel flavors selected');
+        for (final flavor in selectedFlavors) {
+          check(flavors.contains(flavor), 'Unknown kernel flavor: $flavor');
+        }
         await build(await release());
       case 'sign':
         await sign(await release());
       default:
-        throw BuildFailure('Usage: binhost.dart build|sign');
+        throw BuildFailure('Usage: binhost.dart prepare|build|sign');
     }
   } on Object catch (error) {
     stderr.writeln('[ERROR] $error');

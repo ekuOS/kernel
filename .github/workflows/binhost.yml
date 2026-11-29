@@ -27,13 +27,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - flavor: llvm
+          - profile: llvm
             stage3: amd64-llvm-systemd-20261116
-          - flavor: multilib
+            kernel: se
+          - profile: llvm
+            stage3: amd64-llvm-systemd-20261116
+            kernel: aa
+          - profile: multilib
             stage3: amd64-systemd-20261116
+            kernel: se
+          - profile: multilib
+            stage3: amd64-systemd-20261116
+            kernel: aa
     env:
-      BINHOST_PATH: amd64/23.0/${{ matrix.flavor }}/systemd
-      EXPORT_NATIVE_PAYLOAD: ${{ matrix.flavor == 'multilib' }}
+      BINHOST_PATH: amd64/23.0/${{ matrix.profile }}/systemd
+      KERNEL_FLAVORS: ${{ matrix.kernel }}
+      EXPORT_NATIVE_PAYLOAD: ${{ matrix.profile == 'multilib' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -56,35 +65,85 @@ jobs:
       - name: Prepare Gentoo container
         run: docker build --pull --build-arg GENTOO_STAGE3=${{ matrix.stage3 }} -f packaging/gentoo/Containerfile -t ekuos-kernel-binhost packaging/gentoo
 
-      - name: Build and test both Gentoo binpkgs
+      - name: Build and test the Gentoo binpkg
         run: dart run packaging/gentoo/ci.dart build
 
       - name: Save verified kernel payloads for native packaging
-        if: matrix.flavor == 'multilib'
+        if: matrix.profile == 'multilib'
         uses: actions/upload-artifact@v7
         with:
-          name: kernel-native-input
+          name: kernel-payload-${{ matrix.kernel }}
           path: ${{ runner.temp }}/native-input/
           if-no-files-found: error
           compression-level: 0
 
-      - name: Sign GPKGs and regenerate their Portage index
+      - name: Save the Gentoo binpkg
         if: github.event_name == 'push' || inputs.publish
+        uses: actions/upload-artifact@v7
+        with:
+          name: kernel-gpkg-${{ matrix.profile }}-${{ matrix.kernel }}
+          path: ${{ runner.temp }}/binhost/${{ env.BINHOST_PATH }}/sys-kernel/linux-eku-${{ matrix.kernel }}
+          if-no-files-found: error
+          compression-level: 0
+
+  publish-binpkg:
+    needs: build-binpkg
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: llvm
+            stage3: amd64-llvm-systemd-20261116
+          - profile: multilib
+            stage3: amd64-systemd-20261116
+    env:
+      BINHOST_PATH: amd64/23.0/${{ matrix.profile }}/systemd
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+          problem-matcher: false
+
+      - name: Compile the binhost tool
+        run: dart compile exe packaging/gentoo/binhost.dart -o "$RUNNER_TEMP/ekuos-binhost"
+
+      - name: Prepare Gentoo container
+        run: docker build --pull --build-arg GENTOO_STAGE3=${{ matrix.stage3 }} -f packaging/gentoo/Containerfile -t ekuos-kernel-binhost packaging/gentoo
+
+      - name: Prepare distfiles and the overlay
+        run: dart run packaging/gentoo/ci.dart prepare
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: kernel-gpkg-${{ matrix.profile }}-se
+          path: ${{ runner.temp }}/binhost/${{ env.BINHOST_PATH }}/sys-kernel/linux-eku-se
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: kernel-gpkg-${{ matrix.profile }}-aa
+          path: ${{ runner.temp }}/binhost/${{ env.BINHOST_PATH }}/sys-kernel/linux-eku-aa
+
+      - name: Sign GPKGs and regenerate their Portage index
         env:
           BINHOST_GPG_PRIVATE_KEY: ${{ secrets.BINHOST_GPG_PRIVATE_KEY }}
           BINHOST_GPG_PASSPHRASE: ${{ secrets.BINHOST_GPG_PASSPHRASE }}
         run: dart run packaging/gentoo/ci.dart sign
 
       - name: Verify publication checksums
-        if: github.event_name == 'push' || inputs.publish
         working-directory: ${{ runner.temp }}/binhost/${{ env.BINHOST_PATH }}
         run: sha256sum --check SHA256SUMS
 
       - name: Save signed binrepo
-        if: github.event_name == 'push' || inputs.publish
         uses: actions/upload-artifact@v7
         with:
-          name: kernel-binhost-${{ matrix.flavor }}
+          name: kernel-binhost-${{ matrix.profile }}
           path: ${{ runner.temp }}/binhost/
           if-no-files-found: error
           compression-level: 0
@@ -102,8 +161,9 @@ jobs:
           problem-matcher: false
       - uses: actions/download-artifact@v8
         with:
-          name: kernel-native-input
+          pattern: kernel-payload-*
           path: ${{ runner.temp }}/native-input
+          merge-multiple: true
       - name: Install package tools
         run: |
           sudo apt-get update
@@ -164,7 +224,7 @@ jobs:
           if-no-files-found: error
 
   assemble-pages:
-    needs: [build-binpkg, native-packages, docs]
+    needs: [publish-binpkg, native-packages, docs]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
     runs-on: ubuntu-24.04
     steps:

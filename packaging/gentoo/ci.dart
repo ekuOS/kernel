@@ -37,44 +37,44 @@ Future<void> makeMicrovisorBundle(String bundle) async {
   }
 }
 
-Future<void> runContainer({required bool sign}) async {
+enum Mode { prepare, build, sign }
+
+Future<void> runContainer(Mode mode) async {
   final workspace = requiredEnv('GITHUB_WORKSPACE');
   final temp = requiredEnv('RUNNER_TEMP');
   final output = Directory('$temp/binhost');
   final dart = await File(Platform.resolvedExecutable).resolveSymbolicLinks();
   final sdk = File(dart).parent.parent.path;
   final bundle = '$temp/microvisor.bundle';
+  final online = mode != Mode.sign;
+  final build = mode == Mode.build;
+  final exportPayload =
+      build && Platform.environment['EXPORT_NATIVE_PAYLOAD'] == 'true';
   final args = [
     'run',
     '--rm',
     '-e',
     'BINHOST_PATH',
-    if (sign) ...['-i', '--network=none'],
+    if (build) ...['-e', 'KERNEL_FLAVORS'],
+    if (!online) ...['-i', '--network=none'],
     '-v',
     '$workspace:/input:ro',
     '-v',
     '${output.path}:/output',
     '-v',
     '$temp/ekuos-binhost:/usr/local/bin/ekuos-binhost:ro',
-    if (!sign) ...[
-      '-v',
-      '$sdk:/opt/dart-sdk:ro',
-      '-v',
-      '$bundle:/microvisor.bundle:ro',
-    ],
-    if (!sign && Platform.environment['EXPORT_NATIVE_PAYLOAD'] == 'true') ...[
-      '-v',
-      '$temp/native-input:/native-output',
-    ],
+    if (online) ...['-v', '$bundle:/microvisor.bundle:ro'],
+    if (build) ...['-v', '$sdk:/opt/dart-sdk:ro'],
+    if (exportPayload) ...['-v', '$temp/native-input:/native-output'],
     'ekuos-kernel-binhost',
     '/usr/local/bin/ekuos-binhost',
-    sign ? 'sign' : 'build',
+    mode.name,
   ];
-  if (!sign) {
+  if (online) {
     // The stage image only gets Git after Portage installs build dependencies.
     await makeMicrovisorBundle(bundle);
     await output.create();
-    if (Platform.environment['EXPORT_NATIVE_PAYLOAD'] == 'true') {
+    if (exportPayload) {
       await Directory('$temp/native-input').create();
     }
     final process = await Process.start(
@@ -119,12 +119,14 @@ Future<void> runContainer({required bool sign}) async {
 Future<void> main(List<String> args) async {
   try {
     switch (args.singleOrNull) {
+      case 'prepare':
+        await runContainer(Mode.prepare);
       case 'build':
-        await runContainer(sign: false);
+        await runContainer(Mode.build);
       case 'sign':
-        await runContainer(sign: true);
+        await runContainer(Mode.sign);
       default:
-        throw BuildFailure('Usage: ci.dart build|sign');
+        throw BuildFailure('Usage: ci.dart prepare|build|sign');
     }
   } on Exception catch (error) {
     stderr.writeln('::error::$error');
