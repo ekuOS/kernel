@@ -187,6 +187,11 @@ Future<void> verifyInstalled(String version, String flavor) async {
     'NFT_COMPAT',
     'NETFILTER_XT_MATCH_ADDRTYPE',
     'FS_VERITY',
+    'INTEL_IOMMU_DEFAULT_ON',
+    'IOMMU_DEFAULT_DMA_STRICT',
+    'PSI',
+    'LRU_GEN_ENABLED',
+    'INTEL_IDLE',
   ]) {
     check(
       config.contains('CONFIG_$option=y'),
