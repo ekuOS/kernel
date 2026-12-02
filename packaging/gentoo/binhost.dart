@@ -186,6 +186,8 @@ Future<void> verifyInstalled(String version, String flavor) async {
     'TCG_CRB',
     'NFT_COMPAT',
     'NETFILTER_XT_MATCH_ADDRTYPE',
+    'NETFILTER_XT_NAT',
+    'NETFILTER_XT_TARGET_MASQUERADE',
     'FS_VERITY',
     'INTEL_IOMMU_DEFAULT_ON',
     'IOMMU_DEFAULT_DMA_STRICT',
