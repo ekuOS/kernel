@@ -1,4 +1,4 @@
-Register the Microvisor LSM in Linux 7.3.9. The source files come from
+Register the Microvisor LSM in Linux 7.3.11. The source files come from
 the upstream checkout pinned in build.dart.
 
 diff --git a/include/linux/args.h b/include/linux/args.h
