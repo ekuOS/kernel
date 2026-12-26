@@ -8,8 +8,9 @@ void check(bool value, String message) {
 
 Future<void> main() async {
   final source = await Directory.systemTemp.createTemp('ekuos-wx-config-');
-  final kconfig = File('${source.path}/mm/Kconfig.debug');
-  await kconfig.parent.create();
+  final debugKconfig = File('${source.path}/mm/Kconfig.debug');
+  final mmKconfig = File('${source.path}/mm/Kconfig');
+  await debugKconfig.parent.create();
   final log = builder.Log(noColor: true);
   var count = 0;
   Future<void> test(String name, Future<void> Function() body) async {
@@ -24,7 +25,7 @@ Future<void> main() async {
     await test(
       'Linux 7.3 DEBUG_WX replaces an unavailable CHECK_WX request',
       () async {
-        await kconfig.writeAsString(
+        await debugKconfig.writeAsString(
           'config ARCH_HAS_DEBUG_WX\n\tbool\n\nconfig DEBUG_WX\n\tbool "Check W+X"\n',
         );
         final original = profile({
@@ -60,7 +61,8 @@ Future<void> main() async {
     await test(
       'Linux 7.4 CHECK_WX replaces an unavailable DEBUG_WX request',
       () async {
-        await kconfig.writeAsString('config CHECK_WX\n\tbool "Check W+X"\n');
+        await debugKconfig.delete();
+        await mmKconfig.writeAsString('config CHECK_WX\n\tbool "Check W+X"\n');
         final resolved = await profile({'CONFIG_DEBUG_WX': 'y'})
             .forSource(source.path, log);
         check(
@@ -111,7 +113,7 @@ Future<void> main() async {
       },
     );
     await test('references, comments and architecture capability names are not definitions', () async {
-      await kconfig.writeAsString(
+      await mmKconfig.writeAsString(
         'config ARCH_HAS_DEBUG_WX\n\tbool\n# config DEBUG_WX\nselect CHECK_WX\n',
       );
       final original = profile({'CONFIG_CHECK_WX': 'y', 'CONFIG_UNKNOWN': 'y'});
@@ -123,7 +125,7 @@ Future<void> main() async {
     await test(
       'unknown or ambiguous source definitions keep strict validation intact',
       () async {
-        await kconfig.writeAsString(
+        await mmKconfig.writeAsString(
           'config DEBUG_WX\n\tbool\nconfig CHECK_WX\n\tbool\n',
         );
         final original = profile({
@@ -134,7 +136,7 @@ Future<void> main() async {
           identical(await original.forSource(source.path, log), original),
           'Ambiguous definitions guessed a mapping',
         );
-        await kconfig.delete();
+        await mmKconfig.delete();
         check(
           identical(await original.forSource(source.path, log), original) &&
               original.overrides.containsKey('CONFIG_UNKNOWN'),

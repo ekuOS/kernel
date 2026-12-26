@@ -519,7 +519,7 @@ Future<void> applyPatch(File patch, String source, Runner runner) async {
 }
 
 const microvisorRepository = 'https://github.com/ekuOS/microvisor-lsm.git';
-const microvisorRevision = '3eddb0a648b202756327f1885e1fb9bd4c9ed521';
+const microvisorRevision = 'ff92bc6bb84e216792dd2014888522c087a58742';
 
 Future<void> mergeMicrovisor(String source, Runner runner) async {
   final scratch = await Directory.systemTemp.createTemp('ekuos-microvisor-');
@@ -694,11 +694,16 @@ class BuildProfile {
   final String text;
 
   Future<BuildProfile> forSource(String source, Log log) async {
-    final kconfig = File('$source/mm/Kconfig.debug');
     const aliases = ['CONFIG_DEBUG_WX', 'CONFIG_CHECK_WX'];
-    if (!aliases.any(overrides.containsKey) || !await kconfig.exists())
-      return this;
-    final definitions = await kconfig.readAsString();
+    if (!aliases.any(overrides.containsKey)) return this;
+    var definitions = '';
+    for (final path in ['$source/mm/Kconfig', '$source/mm/Kconfig.debug']) {
+      final file = File(path);
+      if (await file.exists()) {
+        definitions += '${await file.readAsString()}\n';
+      }
+    }
+    if (definitions.isEmpty) return this;
     final available = aliases
         .where(
           (key) => RegExp(

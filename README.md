@@ -30,8 +30,8 @@ with its standard library sources (`rust-src`), bindgen 0.71.1+, flex, bison,
 bc, and OpenSSL and libelf development headers.
 
 ```console
-dart run build.dart --tag v7.3.11      # Build both flavors
-dart run build.dart --tag v7.3.11 --flavor se
+dart run build.dart --tag v7.4      # Build both flavors
+dart run build.dart --tag v7.4 --flavor se
 dart run build.dart --help           # Source, tag, config and other options
 dart run build.dart clean --dry-run  # Preview cleanup; --keep-source preserves Linux
 ```
@@ -40,7 +40,7 @@ A missing source tree is cloned from the latest stable Linux tag by default.
 Existing source trees are reused; patches in `patches/` are applied in filename
 order. When Microvisor is enabled, the builder first clones its upstream
 repository and merges the source from a pinned commit. The integration targets
-Linux 7.3.11; use `--source` to choose a fresh directory if an existing source
+Linux 7.4; use `--source` to choose a fresh directory if an existing source
 tree is on a different version. The builder exports the kernel image, config
 and signed modules; it does not install them or change the bootloader.
 
