@@ -214,7 +214,7 @@ Future<void> build(String input, String site) async {
           .list()
           .where(
             (file) => RegExp(
-              '^linux-eku-$flavor-[0-9]+\\.[0-9]+\\.[0-9]+\\.tar\\.gz\$',
+              '^linux-eku-$flavor-[0-9]+\\.[0-9]+(?:\\.[0-9]+)?\\.tar\\.gz\$',
             ).hasMatch(file.uri.pathSegments.last),
           )
           .toList();

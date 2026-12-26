@@ -44,7 +44,7 @@ void check(bool ok, String message) {
 Future<String> release() async {
   final line = await File('$project/packaging/gentoo/linux.sha256')
       .readAsString();
-  final match = RegExp(r'^[0-9a-f]{64}  linux-(\d+\.\d+\.\d+)\.tar\.xz$')
+  final match = RegExp(r'^[0-9a-f]{64}  linux-(\d+\.\d+(?:\.\d+)?)\.tar\.xz$')
       .firstMatch(line.trimRight());
   check(match != null, 'Invalid linux.sha256');
   return match![1]!;
